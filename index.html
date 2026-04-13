@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlowerEarn - Ultimate Dark Premium</title>
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+
+    <!-- Icons & Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Great+Vibes&display=swap" rel="stylesheet">
+
+    <style>
+        :root { --primary: #d4af37; --bg: #0a0a0a; --surface: #1a1a1a; --text: #e0e0e0; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background-color: #000; display: flex; justify-content: center; overflow: hidden; color: var(--text); }
+
+        .app-shell { width: 100%; max-width: 450px; height: 100vh; background: var(--bg); position: relative; display: flex; flex-direction: column; border: 1px solid #333; }
+
+        /* --- Auth Section --- */
+        .auth-screen { padding: 40px 20px; text-align: center; overflow-y: auto; }
+        .auth-tabs { display: flex; justify-content: center; margin-bottom: 25px; gap: 20px; border-bottom: 1px solid #333; }
+        .auth-tab { padding: 10px; cursor: pointer; color: #666; font-weight: bold; }
+        .auth-tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
+        .form-box { display: none; }
+        .form-box.active { display: block; animation: fadeIn 0.4s; }
+
+        /* --- UI Components --- */
+        .top-bar { height: 60px; background: #121212; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #333; }
+        .logo { font-family: 'Great Vibes', cursive; font-size: 28px; color: var(--primary); }
+        .live-notice { background: #1a1a1a; color: var(--primary); padding: 5px 0; font-size: 11px; border-bottom: 1px solid #333; }
+        
+        .drawer { position: absolute; top: 0; left: -100%; width: 75%; height: 100%; background: #121212; z-index: 1000; transition: 0.4s; padding: 20px; border-right: 1px solid var(--primary); }
+        .drawer.open { left: 0; }
+        .drawer-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; z-index: 999; }
+
+        .screen { flex: 1; display: none; overflow-y: auto; padding: 20px; padding-bottom: 90px; }
+        .active-screen { display: block; }
+
+        .balance-card { background: linear-gradient(135deg, #1e1e1e, #0f0f0f); padding: 25px; border-radius: 20px; text-align: center; border: 1px solid var(--primary); margin-bottom: 20px; box-shadow: 0 0 15px rgba(212,175,55,0.1); }
+        
+        /* Task Grid */
+        .task-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .task-box { background: var(--surface); border: 1px solid #333; border-radius: 15px; padding: 20px 10px; text-align: center; cursor: pointer; position: relative; transition: 0.3s; }
+        .task-box:active { transform: scale(0.95); }
+        .task-box i { font-size: 24px; color: var(--primary); margin-bottom: 10px; }
+        .lock-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); border-radius: 15px; display: flex; align-items: center; justify-content: center; color: #ff4444; }
+
+        .btn-luxury { width: 100%; padding: 14px; background: var(--primary); border: none; border-radius: 12px; color: #000; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 14px; }
+        input, select { width: 100%; padding: 14px; margin-bottom: 12px; border-radius: 12px; border: 1px solid #333; background: #1a1a1a; color: #fff; text-align: center; outline: none; }
+        
+        .item-card { background: var(--surface); padding: 15px; border-radius: 15px; margin-bottom: 12px; border: 1px solid #333; }
+        .status-badge { font-size: 10px; padding: 2px 8px; border-radius: 4px; font-weight: bold; text-transform: capitalize; }
+
+        .nav { position: absolute; bottom: 0; width: 100%; height: 70px; background: #121212; display: flex; justify-content: space-around; align-items: center; border-top: 1px solid #333; }
+        .nav-item { text-align: center; color: #666; font-size: 10px; cursor: pointer; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item i { font-size: 20px; display: block; margin-bottom: 3px; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    
+    <!-- AUTH SCREEN -->
+    <div id="auth-screen" class="screen active-screen">
+        <div class="auth-screen">
+            <h1 style="font-family:'Great Vibes'; color:var(--primary); font-size: 60px;">FlowerEarn</h1>
+            <p style="color:#888; font-size:12px; margin-bottom:30px;">Premium Earning Community</p>
+
+            <div class="auth-tabs">
+                <div id="tab-login" class="auth-tab active" onclick="switchAuth('login')">LOGIN</div>
+                <div id="tab-reg" class="auth-tab" onclick="switchAuth('reg')">REGISTER</div>
+            </div>
+
+            <div id="form-login" class="form-box active">
+                <input type="number" id="log-phone" placeholder="Mobile Number">
+                <input type="password" id="log-pass" placeholder="Password">
+                <button class="btn-luxury" onclick="handleLogin()">LOGIN</button>
+            </div>
+
+            <div id="form-reg" class="form-box">
+                <input type="number" id="reg-phone" placeholder="Mobile Number">
+                <input type="password" id="reg-pass" placeholder="Set Password">
+                <input type="text" id="reg-ref" placeholder="Refer Code (Optional)">
+                <button class="btn-luxury" onclick="handleRegister()">SIGN UP</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="main-app" style="display:none; flex-direction:column; height:100%;">
+        <div class="drawer-overlay" id="overlay" onclick="toggleDrawer()"></div>
+        <div class="drawer" id="drawer">
+            <h2 style="font-family:'Great Vibes'; color:var(--primary); text-align:center;">Flower Menu</h2><br>
+            <div onclick="goTo('home-screen'); toggleDrawer()" style="padding:15px;"><i class="fas fa-home"></i> হোম</div>
+            <div onclick="goTo('history-screen'); toggleDrawer()" style="padding:15px;"><i class="fas fa-history"></i> ইতিহাস</div>
+            <div onclick="goTo('invite-screen'); toggleDrawer()" style="padding:15px;"><i class="fas fa-gift"></i> ইনভাইট</div>
+            <div onclick="location.reload()" style="padding:15px; color:red; margin-top:50px;"><i class="fas fa-sign-out-alt"></i> লগ আউট</div>
+        </div>
+
+        <div class="top-bar">
+            <i class="fas fa-bars" onclick="toggleDrawer()" style="color:var(--primary); font-size:22px;"></i>
+            <div class="logo">FlowerEarn</div>
+            <i class="fas fa-bell" style="color:var(--primary); font-size:22px;"></i>
+        </div>
+        <div class="live-notice"><marquee id="notice-marq">লোডিং নোটিশ...</marquee></div>
+
+        <!-- Home Screen -->
+        <div id="home-screen" class="screen active-screen">
+            <div id="acc-status-div" style="margin-bottom:10px; font-size:11px;"></div>
+            <div class="balance-card">
+                <p style="font-size:12px; color:var(--primary);">TOTAL LUXURY BALANCE</p>
+                <h2 style="font-size:45px; margin:10px 0;">৳ <span id="u-balance">0.00</span></h2>
+                <div style="display:inline-block; padding:5px 15px; background:rgba(255,255,255,0.05); border-radius:10px; font-size:11px;">
+                    Refer Count: <span id="u-refer-count" style="color:var(--primary);">0</span>
+                </div>
+            </div>
+            
+            <div id="activation-box" style="display:none; margin-bottom:20px;">
+                <button class="btn-luxury" onclick="goTo('deposit-screen')" style="background:#d4af37;">অ্যাকাউন্ট অ্যাক্টিভ করুন (২০৳)</button>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-bottom:25px;">
+                <button class="btn-luxury" style="background:#2e7d32; color:white; flex:1;" onclick="goTo('deposit-screen')">ডিপোজিট</button>
+                <button class="btn-luxury" style="flex:1;" onclick="handleWithdrawClick()">উইথড্র</button>
+            </div>
+
+            <h4 style="margin-bottom:15px; border-left:3px solid var(--primary); padding-left:10px;">টাস্ক সমূহ</h4>
+            <div id="task-list" class="task-grid"></div>
+        </div>
+
+        <!-- Tasks Details -->
+        <div id="task-detail-screen" class="screen">
+            <i class="fas fa-arrow-left" onclick="goTo('home-screen')" style="color:var(--primary); margin-bottom:20px;"> Back</i>
+            <div class="balance-card"><h3 id="dt-title">Task</h3><p id="dt-reward" style="color:#4caf50;">Reward: ৳0.00</p></div>
+            <p id="dt-desc" style="background:var(--surface); padding:15px; border-radius:15px; font-size:13px;"></p>
+            <button class="btn-luxury" onclick="goTo('task-submit-screen')">Start Work</button>
+        </div>
+
+        <div id="task-submit-screen" class="screen">
+            <h3>প্রমাণ জমা দিন</h3><br>
+            <input type="text" id="work-proof" placeholder="ইউজার আইডি বা স্ক্রিনশট লিংক">
+            <button class="btn-luxury" onclick="finalSubmitWork()">সাবমিট করুন</button>
+        </div>
+
+        <!-- Deposit Screen -->
+        <div id="deposit-screen" class="screen">
+            <h3 style="color:var(--primary);">ডিপোজিট করুন</h3><br>
+            <div style="display:flex; gap:10px; margin-bottom:15px;">
+                <div onclick="selectDepMet('bKash')" id="dm-bkash" class="item-card" style="flex:1; text-align:center; cursor:pointer;">bKash</div>
+                <div onclick="selectDepMet('Nagad')" id="dm-nagad" class="item-card" style="flex:1; text-align:center; cursor:pointer;">Nagad</div>
+            </div>
+            <div id="admin-number-box" style="display:none; text-align:center; border:1px dashed var(--primary); padding:15px; border-radius:15px; margin-bottom:15px;">
+                <p id="pay-title" style="font-size:12px;"></p>
+                <b id="admin-num" style="font-size:22px; color:var(--primary);"></b>
+                <span onclick="copyAdminNum()" style="display:block; font-size:10px; color:cyan; cursor:pointer; margin-top:5px;">কপি করুন</span>
+            </div>
+            <input type="number" id="dep-amt" placeholder="টাকার পরিমাণ">
+            <input type="text" id="dep-trx" placeholder="ট্রানজেকশন আইডি (TrxID)">
+            <button class="btn-luxury" onclick="submitDep()">সাবমিট করুন</button>
+        </div>
+
+        <!-- Withdraw Screen -->
+        <div id="withdraw-screen" class="screen">
+            <h3>উইথড্র রিকোয়েস্ট</h3><br>
+            <select id="wit-method"><option value="bKash">bKash</option><option value="Nagad">Nagad</option></select>
+            <input type="number" id="wit-amt" placeholder="পরিমাণ (Min 500)">
+            <input type="number" id="wit-ph" placeholder="নাম্বার">
+            <button class="btn-luxury" onclick="submitWithdraw()">রিকোয়েস্ট পাঠান</button>
+        </div>
+
+        <!-- History Screen -->
+        <div id="history-screen" class="screen">
+            <h3 style="color:var(--primary); margin-bottom:15px;">লেনদেনের ইতিহাস</h3>
+            <div id="history-list"></div>
+        </div>
+
+        <!-- Invite Screen -->
+        <div id="invite-screen" class="screen">
+            <div class="balance-card">
+                <i class="fas fa-gift" style="font-size:50px; color:var(--primary);"></i>
+                <h3 style="margin-top:15px;">Refer & Earn</h3>
+                <p style="font-size:12px; margin:15px 0;">প্রতি রেফারে বোনাস পাবেন ২০.০০৳</p>
+                <div id="u-my-ref" style="font-size:24px; color:var(--primary); letter-spacing:5px; font-weight:bold;">...</div>
+                <p id="ref-link-txt" style="font-size:10px; background:#000; padding:10px; border-radius:10px; margin:15px 0; word-break:break-all;"></p>
+                <button class="btn-luxury" onclick="copyRefLink()">কপি রেফার লিংক</button>
+            </div>
+        </div>
+
+        <nav class="nav">
+            <div class="nav-item active" onclick="goTo('home-screen')"><i class="fas fa-home"></i>Home</div>
+            <div class="nav-item" onclick="goTo('history-screen')"><i class="fas fa-history"></i>History</div>
+            <div class="nav-item" onclick="goTo('invite-screen')"><i class="fas fa-gift"></i>Invite</div>
+        </nav>
+    </div>
+</div>
+
+<script>
+    // --- FIREBASE CONFIG ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyD7AB-B9CirVcVU7wCNFy1-ffv20rB_N9o",
+        databaseURL: "https://fir-82406-default-rtdb.firebaseio.com",
+        projectId: "fir-82406",
+        storageBucket: "fir-82406.firebasestorage.app"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let currentUser = null, userBalance = 0, referCount = 0, userStatus = 'inactive', myRefCode = "";
+    let adminBkash = "01XXXXXXXXX", adminNagad = "01XXXXXXXXX", selectedMet = "", currentTask = null;
+
+    // --- AUTH LOGIC ---
+    function switchAuth(type) {
+        document.querySelectorAll('.form-box').forEach(f => f.classList.remove('active'));
+        document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('form-' + type).classList.add('active');
+        document.getElementById('tab-' + type).classList.add('active');
+    }
+
+    // Auto Ref Fill
+    window.onload = () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        if(urlParams.get('ref')) {
+            switchAuth('reg');
+            document.getElementById('reg-ref').value = urlParams.get('ref');
+        }
+    }
+
+    function handleRegister() {
+        const ph = document.getElementById('reg-phone').value;
+        const ps = document.getElementById('reg-pass').value;
+        const rf = document.getElementById('reg-ref').value.trim();
+
+        if(ph.length < 10) return alert("নম্বর সঠিক নয়");
+        
+        db.ref('users/' + ph).once('value', snap => {
+            if(snap.exists()) return alert("এই নম্বর দিয়ে অ্যাকাউন্ট আছে!");
+            
+            const refID = "FE" + ph.substring(ph.length - 4) + Math.floor(10 + Math.random() * 89);
+            const newUser = { phone: ph, password: ps, balance: 0, status: 'inactive', referCount: 0, myRef: refID, invitedBy: rf || "Direct", time: Date.now() };
+            
+            db.ref('users/' + ph).set(newUser).then(() => {
+                if(rf) {
+                    db.ref('users').orderByChild('myRef').equalTo(rf).once('value', rSnap => {
+                        if(rSnap.exists()) {
+                            let rKey = Object.keys(rSnap.val())[0];
+                            db.ref('users/' + rKey + '/referCount').set(firebase.database.ServerValue.increment(1));
+                        }
+                    });
+                }
+                alert("রেজিস্ট্রেশন সফল!"); switchAuth('login');
+            });
+        });
+    }
+
+    function handleLogin() {
+        const ph = document.getElementById('log-phone').value;
+        const ps = document.getElementById('log-pass').value;
+        db.ref('users/' + ph).once('value', snap => {
+            if(snap.exists() && snap.val().password === ps) {
+                currentUser = ph; startApp();
+            } else alert("ভুল তথ্য!");
+        });
+    }
+
+    function startApp() {
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'flex';
+        syncData();
+    }
+
+    // --- DATA SYNC ---
+    function syncData() {
+        db.ref('users/' + currentUser).on('value', snap => {
+            const d = snap.val();
+            userBalance = d.balance; userStatus = d.status; myRefCode = d.myRef;
+            document.getElementById('u-balance').innerText = userBalance.toFixed(2);
+            document.getElementById('u-refer-count').innerText = d.referCount;
+            document.getElementById('u-my-ref').innerText = d.myRef;
+            document.getElementById('ref-link-txt').innerText = window.location.origin + window.location.pathname + "?ref=" + d.myRef;
+            
+            document.getElementById('acc-status-div').innerHTML = `<span style="color:${d.status==='active'?'#4caf50':'#ff4444'}">● Account ${d.status}</span>`;
+            document.getElementById('activation-box').style.display = (d.status === 'active') ? 'none' : 'block';
+        });
+
+        db.ref('tasks').on('value', snap => {
+            const list = document.getElementById('task-list'); list.innerHTML = "";
+            snap.forEach(c => {
+                let t = c.val(), isLock = userBalance < (t.minBalance || 0);
+                list.innerHTML += `<div class="task-box" onclick="${isLock?"alert('ব্যালেন্স প্রয়োজন')":"openTask('"+t.name+"','"+t.desc+"','"+t.reward+"','"+c.key+"')"}" >
+                    <i class="fas fa-gem"></i><br><b>${t.name}</b><br><span style="color:#4caf50">৳${t.reward}</span>
+                    ${isLock ? '<div class="lock-overlay"><i class="fas fa-lock"></i></div>' : ''}
+                </div>`;
+            });
+        });
+
+        // Combined Smart History
+        const updateHist = () => {
+            const hList = document.getElementById('history-list'); hList.innerHTML = "";
+            let combined = [];
+            
+            db.ref('deposits').orderByChild('user').equalTo(currentUser).once('value', snap => {
+                snap.forEach(i => { let v=i.val(); combined.push({t:'Deposit', a:v.amount, s:v.status, time:v.time}); });
+                db.ref('withdrawals').orderByChild('user').equalTo(currentUser).once('value', wSnap => {
+                    wSnap.forEach(i => { let v=i.val(); combined.push({t:'Withdraw', a:v.amount, s:v.status, time:v.time}); });
+                    db.ref('submissions').orderByChild('user').equalTo(currentUser).once('value', sSnap => {
+                        sSnap.forEach(i => { let v=i.val(); combined.push({t:'Task: '+v.task, a:v.reward, s:v.status, time:v.time}); });
+                        
+                        combined.sort((a,b) => b.time - a.time);
+                        combined.forEach(item => {
+                            let clr = item.s === 'success' || item.s === 'approved' ? '#4caf50' : (item.s === 'rejected' ? '#ff4444' : '#ff9800');
+                            hList.innerHTML += `<div class="item-card"><div style="display:flex; justify-content:space-between;"><b>${item.t}</b> <span class="status-badge" style="background:${clr}22; color:${clr}">${item.s}</span></div>
+                                <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:12px;"><small>${new Date(item.time).toLocaleDateString()}</small> <b>৳${item.a}</b></div></div>`;
+                        });
+                    });
+                });
+            });
+        };
+        db.ref('deposits').on('value', updateHist);
+        db.ref('withdrawals').on('value', updateHist);
+        db.ref('submissions').on('value', updateHist);
+
+        db.ref('app_settings').on('value', snap => {
+            if(snap.val()) {
+                adminBkash = snap.val().bkash; adminNagad = snap.val().nagad;
+                document.getElementById('notice-marq').innerText = snap.val().notice || "";
+            }
+        });
+    }
+
+    // --- ACTIONS ---
+    function selectDepMet(m) {
+        selectedMet = m; document.getElementById('admin-number-box').style.display = 'block';
+        document.getElementById('pay-title').innerText = `নিচের ${m} (Personal) নাম্বারে টাকা পাঠিয়ে তথ্য দিন:`;
+        document.getElementById('admin-num').innerText = (m === 'bKash' ? adminBkash : adminNagad);
+    }
+
+    function copyAdminNum() { navigator.clipboard.writeText(document.getElementById('admin-num').innerText); alert("নম্বর কপি হয়েছে!"); }
+
+    function submitDep() {
+        const a = document.getElementById('dep-amt').value, t = document.getElementById('dep-trx').value;
+        if(!a || !t) return alert("তথ্য দিন!");
+        db.ref('deposits').push({ user: currentUser, amount: a, trx: t, status: 'pending', time: Date.now() });
+        alert("অনুরোধ পাঠানো হয়েছে!"); goTo('home-screen');
+    }
+
+    function submitWithdraw() {
+        const a = document.getElementById('wit-amt').value, n = document.getElementById('wit-ph').value;
+        if(a < 500) return alert("সর্বনিম্ন ৫০০৳");
+        if(userBalance < a) return alert("ব্যালেন্স নেই");
+        db.ref('withdrawals').push({ user: currentUser, amount: a, phone: n, status: 'pending', time: Date.now() });
+        alert("অনুরোধ পাঠানো হয়েছে!"); goTo('home-screen');
+    }
+
+    function openTask(n, d, r, id) { 
+        if(userStatus !== 'active') return alert("আগে অ্যাকাউন্ট একটিভ করুন!");
+        currentTask = {n, r, id}; document.getElementById('dt-title').innerText=n; document.getElementById('dt-reward').innerText="Reward: ৳"+r; 
+        document.getElementById('dt-desc').innerText=d; goTo('task-detail-screen'); 
+    }
+
+    function finalSubmitWork() {
+        const p = document.getElementById('work-proof').value; if(!p) return alert("প্রমাণ দিন");
+        db.ref('submissions').push({ user: currentUser, task: currentTask.n, reward: currentTask.r, status: 'pending', time: Date.now() });
+        alert("কাজ জমা হয়েছে!"); goTo('home-screen');
+    }
+
+    function goTo(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen')); document.getElementById(id).classList.add('active-screen'); }
+    function toggleDrawer() { document.getElementById('drawer').classList.toggle('open'); document.getElementById('overlay').style.display = document.getElementById('drawer').classList.contains('open') ? 'block' : 'none'; }
+    function copyRefLink() { navigator.clipboard.writeText(document.getElementById('ref-link-txt').innerText); alert("লিংক কপি হয়েছে!"); }
+    function handleWithdrawClick() { if(userBalance < 500) alert("ব্যালেন্সে ৫০০৳ থাকতে হবে"); else goTo('withdraw-screen'); }
+</script>
+
+</body>
+</html>
